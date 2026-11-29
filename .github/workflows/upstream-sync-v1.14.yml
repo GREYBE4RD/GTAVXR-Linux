@@ -1,0 +1,55 @@
+name: Integrate upstream GTAVXR 1.0.5 into Linux v1.14
+
+on:
+  push:
+    branches: [upstream-sync-v1.14]
+    paths:
+      - .github/workflows/upstream-sync-v1.14.yml
+
+permissions:
+  contents: write
+
+jobs:
+  integrate:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Merge upstream without discarding Linux-only changes
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/LVL-VR/GTAVXR.git
+          git fetch upstream main
+          git merge --no-commit --no-ff -X ours upstream/main
+          if ($LASTEXITCODE -ne 0) { throw "Upstream merge failed" }
+          $unmerged = git ls-files -u
+          if ($unmerged) { throw "Unresolved merge files: $unmerged" }
+          git diff --cached --check
+          if ($LASTEXITCODE -ne 0) { throw "Merged changes failed git diff --check" }
+          git status --short
+      - name: Test Linux launcher Python syntax
+        shell: pwsh
+        run: python -m py_compile gtavxr-linux.py
+      - name: Run Linux launcher tests
+        shell: pwsh
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Get OpenXR SDK headers
+        shell: pwsh
+        run: git clone --depth 1 https://github.com/KhronosGroup/OpenXR-SDK.git external/openxr
+      - name: Configure OpenXR bridge
+        shell: pwsh
+        run: cmake -S code/bridge -B build/bridge -A x64 -DOPENXR_INCLUDE_DIR="${{ github.workspace }}/external/openxr/include"
+      - name: Build OpenXR bridge
+        shell: pwsh
+        run: cmake --build build/bridge --config Release --target gtavxr_native_openxr
+      - name: Commit and push verified merge to integration branch
+        shell: pwsh
+        run: |
+          git commit -m "Merge upstream GTAVXR 1.0.5 into Linux fork v1.14"
+          if ($LASTEXITCODE -ne 0) { throw "Merge commit failed" }
+          git push origin HEAD:upstream-sync-v1.14
+          if ($LASTEXITCODE -ne 0) { throw "Push failed" }
