@@ -28,6 +28,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Upstream merge failed" }
           $unmerged = git ls-files -u
           if ($unmerged) { throw "Unresolved merge files: $unmerged" }
+          # Upstream's auto-return helper is called before its definition; MSVC rejects that.
+          $p = 'code/bridge/eye_chain_gpu.h'
+          $src = [IO.File]::ReadAllText($p)
+          $from = 'auto sayer() { return [this](const std::string& s) { say(s); }; }'
+          $to = 'std::function<void(const std::string&)> sayer() { return [this](const std::string& s) { say(s); }; }'
+          if (-not $src.Contains($from)) { throw 'Expected upstream sayer helper not found' }
+          [IO.File]::WriteAllText($p, $src.Replace($from, $to), [Text.UTF8Encoding]::new($false))
+          git add -- $p
           git -c core.whitespace=cr-at-eol diff --cached --check -- . ':(exclude)code/bridge/theatre_ps_bytes.h' ':(exclude)code/bridge/theatre_vs_bytes.h'
           if ($LASTEXITCODE -ne 0) { throw "Merged changes failed git diff --check" }
           git status --short
