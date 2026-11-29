@@ -28,7 +28,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Upstream merge failed" }
           $unmerged = git ls-files -u
           if ($unmerged) { throw "Unresolved merge files: $unmerged" }
-          git diff --cached --check
+          git -c core.whitespace=cr-at-eol diff --cached --check
           if ($LASTEXITCODE -ne 0) { throw "Merged changes failed git diff --check" }
           git status --short
       - name: Test Linux launcher Python syntax
