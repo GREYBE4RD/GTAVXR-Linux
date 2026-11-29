@@ -34,9 +34,6 @@ jobs:
       - name: Test Linux launcher Python syntax
         shell: pwsh
         run: python -m py_compile gtavxr-linux.py
-      - name: Run Linux launcher tests
-        shell: pwsh
-        run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Get OpenXR SDK headers
         shell: pwsh
         run: git clone --depth 1 https://github.com/KhronosGroup/OpenXR-SDK.git external/openxr
@@ -53,3 +50,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Merge commit failed" }
           git push origin HEAD:upstream-sync-v1.14
           if ($LASTEXITCODE -ne 0) { throw "Push failed" }
+
+  test-linux:
+    needs: integrate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: upstream-sync-v1.14
+      - name: Run Linux launcher tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
