@@ -1,4 +1,11 @@
 # GTAVXR changelog
+
+## Linux launcher v1.14 (2026-11-29)
+
+- Merged upstream GTAVXR 1.0.5 source while preserving the Linux installer, OpenXR timing diagnostics and SteamVR compositor safeguards.
+- Fixed an upstream OpenXR bridge helper return type that prevented the merged code from compiling with MSVC.
+- Validated the merge with a Windows x64 OpenXR bridge build and Linux launcher Python tests.
+- The pinned official 1.0.5 runtime payload and launch defaults remain unchanged.
 ## Linux launcher v1.13 (2026-11-26)
 
 - Added hash-verified SteamVR 2.19.5 Vulkan descriptor-pool workaround, retaining the earlier 2.19.3 fix. Separate SHA-256 verified backups and restore paths are used for each supported compositor.
